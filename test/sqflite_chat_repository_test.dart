@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:vetifi_case_notes/data/sqflite_chat_repository.dart';
@@ -71,5 +73,23 @@ void main() {
     await repo.deleteChat(chatId);
     expect(await repo.listChats(), isEmpty);
     expect(await repo.loadMessages(chatId), isEmpty);
+  });
+
+  test('chats survive closing and reopening the database (app restart)', () async {
+    final dir = await Directory.systemTemp.createTemp('case_notes_test');
+    final path = '${dir.path}/case_notes.db';
+    try {
+      final first = await SqfliteChatRepository.open(path: path);
+      final chatId = await first.createChat('dog vomiting');
+      await first.addMessage(msg(chatId, 'dog 3 yrs vomiting'));
+      await first.close();
+
+      final reopened = await SqfliteChatRepository.open(path: path);
+      expect((await reopened.listChats()).single.title, 'dog vomiting');
+      expect((await reopened.loadMessages(chatId)).single.text, 'dog 3 yrs vomiting');
+      await reopened.close();
+    } finally {
+      await dir.delete(recursive: true);
+    }
   });
 }
