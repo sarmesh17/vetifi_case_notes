@@ -17,7 +17,7 @@ void main() {
   test('normal reply streams in many chunks and ends with a valid card', () async {
     final service = fastService()..forceNextOutcome = ReplyOutcome.normal;
 
-    final chunks = await service.streamReply(note).toList();
+    final chunks = await service.streamReply([note]).toList();
     final parsed = ReplyParser.parse(chunks.join());
 
     expect(chunks.length, greaterThan(10));
@@ -32,7 +32,7 @@ void main() {
   test('broken outcome gives JSON the parser rejects', () async {
     for (var seed = 0; seed < 10; seed++) {
       final service = fastService(seed: seed)..forceNextOutcome = ReplyOutcome.brokenJson;
-      final parsed = ReplyParser.parse((await service.streamReply(note).toList()).join());
+      final parsed = ReplyParser.parse((await service.streamReply([note]).toList()).join());
       expect(parsed.status, CardStatus.broken, reason: 'seed $seed');
       expect(parsed.text, isNotEmpty);
     }
@@ -40,7 +40,7 @@ void main() {
 
   test('network outcome throws NetworkException', () async {
     final service = fastService()..forceNextOutcome = ReplyOutcome.networkError;
-    expect(service.streamReply(note).toList(), throwsA(isA<NetworkException>()));
+    expect(service.streamReply([note]).toList(), throwsA(isA<NetworkException>()));
   });
 
   test('random outcomes are roughly 1 in 5 failures and 1 in 5 broken', () async {
@@ -49,7 +49,7 @@ void main() {
     const runs = 300;
     for (var i = 0; i < runs; i++) {
       try {
-        final parsed = ReplyParser.parse((await service.streamReply(note).toList()).join());
+        final parsed = ReplyParser.parse((await service.streamReply([note]).toList()).join());
         if (parsed.status == CardStatus.broken) broken++;
       } on NetworkException {
         failed++;
@@ -61,10 +61,19 @@ void main() {
 
   test('follow-up answers remove items from missing', () async {
     final service = fastService()..forceNextOutcome = ReplyOutcome.normal;
-    final reply = await service.streamReply('$note. weight: 12 kg. vaccinated').toList();
+    final reply = await service.streamReply([note, 'weight: 12 kg', 'vaccinated']).toList();
     final card = ReplyParser.parse(reply.join()).card!;
     expect(card.weight, '12 kg');
     expect(card.vaccination, 'vaccinated');
     expect(card.missing, isEmpty);
+  });
+
+  test('a note about a different species starts a new case', () {
+    final facts = NoteFacts.fromConversation([note, 'weight 12 kg', 'cat 5 yrs sneezing for 3 days']);
+    expect(facts.species, 'cat');
+    expect(facts.age, '5 yrs');
+    expect(facts.signs, ['sneezing']);
+    expect(facts.duration, '3 days');
+    expect(facts.weight, isNull);
   });
 }

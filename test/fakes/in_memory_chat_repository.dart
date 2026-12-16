@@ -27,7 +27,8 @@ class InMemoryChatRepository implements ChatRepository {
     final q = query.trim().toLowerCase();
     final result = <ChatSummary>[];
     for (final MapEntry(key: id, value: (title, updatedAt)) in _chats.entries) {
-      final messages = _messages.where((m) => m.chatId == id).toList();
+      final messages = _messages.where((m) => m.chatId == id).toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
       final matches = q.isEmpty ||
           title.toLowerCase().contains(q) ||
           messages.any((m) => m.text.toLowerCase().contains(q));

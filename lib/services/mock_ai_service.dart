@@ -37,15 +37,15 @@ class MockAiService {
   /// instead of a random one. Handy for the demo and for tests.
   ReplyOutcome? forceNextOutcome;
 
-  /// Streams a reply for [conversation] (all the vet's notes in this chat).
+  /// Streams a reply for [notes] (the vet's notes in this chat, oldest first).
   ///
   /// Cancelling the subscription stops the generator at its next step, so no
   /// more chunks are produced after Stop.
-  Stream<String> streamReply(String conversation) async* {
+  Stream<String> streamReply(List<String> notes) async* {
     final outcome = forceNextOutcome ?? _rollOutcome();
     forceNextOutcome = null;
 
-    final chunks = _toChunks(_buildReply(conversation, outcome));
+    final chunks = _toChunks(_buildReply(notes, outcome));
 
     // For a network error, fail somewhere in the first 60% of the reply
     // (sometimes before the first chunk, like a request that never connects).
@@ -100,8 +100,8 @@ class MockAiService {
   // Building the dummy reply
   // ---------------------------------------------------------------------------
 
-  String _buildReply(String conversation, ReplyOutcome outcome) {
-    final facts = NoteFacts.fromText(conversation);
+  String _buildReply(List<String> notes, ReplyOutcome outcome) {
+    final facts = NoteFacts.fromConversation(notes);
     final text = _replyText(facts);
     final json = jsonEncode(facts.toCardJson());
 
@@ -262,6 +262,32 @@ class NoteFacts {
       vaccination: vaccination,
     );
   }
+
+  /// Combines the notes of one chat into one case.
+  ///
+  /// Later notes fill in or replace earlier facts ("weight 12 kg" adds the
+  /// weight). A note that names a different species starts a new case, so
+  /// "cat 5 yrs sneezing" after a dog case is not mixed with the dog.
+  factory NoteFacts.fromConversation(List<String> notes) {
+    var current = NoteFacts();
+    for (final note in notes) {
+      final next = NoteFacts.fromText(note);
+      final newPatient = next.species != null &&
+          current.species != null &&
+          next.species != current.species;
+      current = newPatient ? next : current._mergedWith(next);
+    }
+    return current;
+  }
+
+  NoteFacts _mergedWith(NoteFacts later) => NoteFacts(
+        species: later.species ?? species,
+        age: later.age ?? age,
+        signs: [...signs, ...later.signs.where((s) => !signs.contains(s))],
+        duration: later.duration ?? duration,
+        weight: later.weight ?? weight,
+        vaccination: later.vaccination ?? vaccination,
+      );
 
   List<String> get missing => [
         if (species == null) 'species',

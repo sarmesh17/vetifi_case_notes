@@ -119,9 +119,9 @@ class ChatController extends ChangeNotifier {
 
     // The model sees every note the vet wrote in this chat, so follow-up
     // answers like "weight 12 kg" update the same case card.
-    final conversation = _messages.where((m) => m.isUser).map((m) => m.text).join('\n');
+    final notes = [for (final m in _messages) if (m.isUser) m.text];
 
-    _subscription = ai.streamReply(conversation).listen(
+    _subscription = ai.streamReply(notes).listen(
       (chunk) {
         if (requestId != _requestId) return;
         _draft = _draft! + chunk;
@@ -175,7 +175,9 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
 
     _chatId ??= await repository.createChat('Debug: $count old messages');
-    final start = DateTime.now().subtract(Duration(minutes: count));
+    // Put the seeded messages before the oldest message already in the chat.
+    final oldest = _messages.isEmpty ? DateTime.now() : _messages.first.createdAt;
+    final start = oldest.subtract(Duration(minutes: count + 1));
     await repository.addMessages(DebugSeed.messages(_chatId!, count: count, start: start));
     // Seeded messages are older, so they load before the existing ones.
     _messages = await repository.loadMessages(_chatId!);
