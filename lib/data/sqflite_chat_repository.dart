@@ -36,7 +36,7 @@ class SqfliteChatRepository implements ChatRepository {
             status TEXT NOT NULL,
             created_at INTEGER NOT NULL
           )''');
-        await db.execute('CREATE INDEX idx_messages_chat ON messages(chat_id, id)');
+        await db.execute('CREATE INDEX idx_messages_chat ON messages(chat_id, created_at)');
       },
     );
     return SqfliteChatRepository._(db);
@@ -52,7 +52,7 @@ class SqfliteChatRepository implements ChatRepository {
       SELECT c.id, c.title, c.updated_at,
         (SELECT COUNT(*) FROM messages m WHERE m.chat_id = c.id) AS message_count,
         (SELECT m.text FROM messages m WHERE m.chat_id = c.id
-           ORDER BY m.id DESC LIMIT 1) AS last_text
+           ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_text
       FROM chats c
       WHERE ? = ''
          OR c.title LIKE ? ESCAPE '\\'
@@ -91,7 +91,7 @@ class SqfliteChatRepository implements ChatRepository {
       'messages',
       where: 'chat_id = ?',
       whereArgs: [chatId],
-      orderBy: 'id ASC',
+      orderBy: 'created_at ASC, id ASC',
     );
     return rows.map(ChatMessage.fromRow).toList();
   }
