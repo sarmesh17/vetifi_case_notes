@@ -5,6 +5,8 @@ class CaseCard {
     this.age,
     this.signs = const [],
     this.duration,
+    this.weight,
+    this.vaccination,
     this.missing = const [],
   });
 
@@ -12,6 +14,10 @@ class CaseCard {
   final String? age;
   final List<String> signs;
   final String? duration;
+
+  /// Optional extras, filled once the vet answers a "missing" question.
+  final String? weight;
+  final String? vaccination;
   final List<String> missing;
 
   /// Builds a card from decoded JSON.
@@ -25,6 +31,8 @@ class CaseCard {
       age: _optionalString(json, 'age'),
       signs: _stringList(json, 'signs'),
       duration: _optionalString(json, 'duration'),
+      weight: _optionalString(json, 'weight'),
+      vaccination: _optionalString(json, 'vaccination'),
       missing: _stringList(json, 'missing'),
     );
   }
