@@ -205,7 +205,7 @@ class NoteFacts {
   };
 
   static final _durationRe = RegExp(
-    r'(?:since|for|from|x)\s+(\d+|a|one|two|three)\s*(hours?|hrs?|days?|weeks?|wks?|months?)\b',
+    r'(?:since|for|from|x|duration\s*:?)\s+(\d+|a|one|two|three)\s*(hours?|hrs?|days?|weeks?|wks?|months?)\b',
     caseSensitive: false,
   );
   static final _ageRe = RegExp(
@@ -247,9 +247,11 @@ class NoteFacts {
     final weightMatch = _weightRe.firstMatch(text);
 
     String? vaccination;
-    if (RegExp(r'\b(not|un)\s*vaccinated|no vaccin').hasMatch(text)) {
+    // "Vaccination status: no" comes from tapping the missing chip, so the
+    // word "status" is allowed. The "not" check runs first so "not done" stays a no.
+    if (RegExp(r'\b(not|un)\s*vaccinated|no vaccin|vaccin\w*(\s+status)?\s*[:-]?\s*(no|not done|pending)\b').hasMatch(text)) {
       vaccination = 'not vaccinated';
-    } else if (text.contains('vaccinated') || RegExp(r'vaccin\w*\s*(:|-)?\s*(done|yes|up to date)').hasMatch(text)) {
+    } else if (text.contains('vaccinated') || RegExp(r'vaccin\w*(\s+status)?\s*[:-]?\s*(done|yes|up to date)').hasMatch(text)) {
       vaccination = 'vaccinated';
     }
 

@@ -9,7 +9,7 @@ All AI text is dummy text from a fake service inside the app. There are no API k
 ```bash
 flutter pub get
 flutter run          # Android / iOS (also runs on Windows desktop)
-flutter test         # 24 tests
+flutter test         # 25 tests
 ```
 
 **Debug menu** (bug icon, top right):
@@ -52,7 +52,7 @@ lib/
 ## Tests
 
 - `reply_parser_test`: good JSON, broken JSON, half-finished JSON, wrong shape, no fence, no JSON.
-- `mock_ai_service_test`: chunking, forced outcomes, the ~1-in-5 rates over 300 runs, follow-ups and species change.
+- `mock_ai_service_test`: chunking, forced outcomes, the ~1-in-5 rates over 300 runs, follow-ups, answers typed after tapping a missing chip, and species change.
 - `sqflite_chat_repository_test`: save/load, search, bulk insert, delete, data still there after reopening.
 - `chat_screen_test` (widget tests): Stop really stops, case card + missing chip fills the input, network error + Retry, broken JSON shows a note without crashing, 1,000 messages load and scroll to the oldest.
 

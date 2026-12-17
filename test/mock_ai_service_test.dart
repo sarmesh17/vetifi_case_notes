@@ -68,6 +68,16 @@ void main() {
     expect(card.missing, isEmpty);
   });
 
+  test('answers typed after tapping a missing chip are understood', () {
+    // Tapping a chip puts "Duration: " or "Vaccination status: " in the box.
+    expect(NoteFacts.fromText('Duration: 2 days').duration, '2 days');
+    expect(NoteFacts.fromText('Vaccination status: yes').vaccination, 'vaccinated');
+    expect(NoteFacts.fromText('Vaccination status: no').vaccination, 'not vaccinated');
+    expect(NoteFacts.fromText('Vaccination status: not done').vaccination, 'not vaccinated');
+    expect(NoteFacts.fromText('Weight: 12 kg').weight, '12 kg');
+    expect(NoteFacts.fromText('Age: 3 yrs').age, '3 yrs');
+  });
+
   test('a note about a different species starts a new case', () {
     final facts = NoteFacts.fromConversation([note, 'weight 12 kg', 'cat 5 yrs sneezing for 3 days']);
     expect(facts.species, 'cat');
