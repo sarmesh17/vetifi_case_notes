@@ -40,8 +40,8 @@ class ChatController extends ChangeNotifier {
   // Opening chats
   // ---------------------------------------------------------------------------
 
-  void newChat() {
-    _cancelStream();
+  Future<void> newChat() async {
+    await stop(); // keep a half-finished reply in the old chat, like openChat does
     _chatId = null;
     _messages = [];
     notifyListeners();

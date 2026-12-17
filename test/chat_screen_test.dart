@@ -124,6 +124,29 @@ void main() {
     expect(find.textContaining('Case so far: 3 yrs dog'), findsOneWidget);
   });
 
+  testWidgets('New chat during a reply keeps the half reply in the old chat', (tester) async {
+    await pumpApp(tester, outcome: ReplyOutcome.normal);
+    await sendNote(tester);
+    await tester.pump(const Duration(milliseconds: 100)); // thinking time
+    await tester.pump(const Duration(milliseconds: 300));
+    final before = streamingText(tester);
+    final controller = controllerOf(tester);
+    final oldChatId = controller.chatId!;
+
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
+
+    expect(controller.chatId, isNull);
+    expect(controller.messages, isEmpty);
+    expect(controller.isStreaming, isFalse);
+
+    await controller.openChat(oldChatId);
+    await tester.pump();
+    expect(controller.messages.map((m) => m.status), [MessageStatus.done, MessageStatus.stopped]);
+    expect(controller.messages.last.parsed.text, before);
+  });
+
   testWidgets('1,000 debug messages load and scroll to the oldest one', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const Key('debugMenu')));
